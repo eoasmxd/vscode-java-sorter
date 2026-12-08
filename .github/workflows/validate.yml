@@ -1,16 +1,14 @@
-name: Run Unit Tests
+name: Validate
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
   workflow_dispatch:
 
 jobs:
-  test:
+  validate:
+    name: Build & Validate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -22,7 +20,16 @@ jobs:
           node-version: 20
           cache: 'npm'
 
-      - name: Install & Run Tests
+      - name: Install, Test & Package
         run: |
           npm install
           npm run test:unit
+          npx @vscode/vsce package
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: vscode-java-sorter-debug
+          path: '*.vsix'
+          retention-days: 1
+

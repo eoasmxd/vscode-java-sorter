@@ -1,15 +1,26 @@
 name: Publish Extension
 
 on:
-  push:
-    tags:
-      - 'v*'
-      - '[0-9]*'
   workflow_dispatch:
+    inputs:
+      publish_marketplace:
+        description: 'Publish to VS Code Marketplace & Open VSX'
+        type: boolean
+        required: true
+        default: true
+      publish_release:
+        description: 'Publish GitHub Release draft (.vsix)'
+        type: boolean
+        required: true
+        default: true
 
 jobs:
   publish:
+    name: Build & Publish Extension
+    if: ${{ inputs.publish_marketplace || inputs.publish_release }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -20,6 +31,13 @@ jobs:
           node-version: 20
           cache: 'npm'
 
+      - name: Extract Version
+        id: get_version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Install, Compile & Package
         run: |
           npm install
@@ -27,13 +45,28 @@ jobs:
           npx @vscode/vsce package
 
       - name: Publish to VS Code Marketplace
+        if: ${{ inputs.publish_marketplace }}
         continue-on-error: true
         run: npx @vscode/vsce publish --packagePath *.vsix
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
 
       - name: Publish to Open VSX
+        if: ${{ inputs.publish_marketplace }}
         continue-on-error: true
         run: npx ovsx publish *.vsix
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+      - name: Create GitHub Release
+        if: ${{ inputs.publish_release }}
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.get_version.outputs.tag }}
+          name: v${{ env.VERSION }}
+          draft: true
+          prerelease: false
+          generate_release_notes: true
+          files: '*.vsix'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
