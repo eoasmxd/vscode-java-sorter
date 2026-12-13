@@ -4,5 +4,7 @@
     "Java Sorter: Member order is already sorted.": "Java Sorter: 成员顺序未发生变化。",
     "Java Sorter: Class members sorted successfully.": "Java Sorter: 类成员排序完成。",
     "Java Sorter: Failed to apply edits.": "Java Sorter: 应用编辑失败。",
-    "Java Sorter: Sorting failed - {0}": "Java Sorter: 排序失败 — {0}"
+    "Java Sorter: Sorting failed - {0}": "Java Sorter: 排序失败 — {0}",
+    "Star on GitHub": "去点个 Star",
+    "Java Sorter has sorted class members {0} times for you! If you find it useful, consider starring it on GitHub.": "Java Sorter 已帮你成功排序 {0} 次类成员，如果觉得好用，欢迎到 GitHub 点个 Star 支持一下！"
 }

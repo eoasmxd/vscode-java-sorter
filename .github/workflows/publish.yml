@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -28,7 +29,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
 
       - name: Extract Version
@@ -47,16 +48,12 @@ jobs:
       - name: Publish to VS Code Marketplace
         if: ${{ inputs.publish_marketplace }}
         continue-on-error: true
-        run: npx @vscode/vsce publish --packagePath *.vsix
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx @vscode/vsce publish --packagePath *.vsix --oidc
 
       - name: Publish to Open VSX
         if: ${{ inputs.publish_marketplace }}
         continue-on-error: true
-        run: npx ovsx publish *.vsix
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx ovsx publish *.vsix --trusted-publishing
 
       - name: Create GitHub Release
         if: ${{ inputs.publish_release }}
