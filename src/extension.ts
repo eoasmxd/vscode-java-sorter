@@ -2,9 +2,18 @@ import * as vscode from "vscode";
 import { sortSourceCode } from "./writer/text-reconstructor";
 import { DEFAULT_SORT_CONFIG } from "./types";
 
-/**
- * 注册类成员排序命令
- */
+const STATE_KEYS = {
+    SORT_SUCCESS_COUNT: "javaSorter.sortSuccessCount",
+} as const;
+
+const EXTENSION_LINKS = {
+    GITHUB_REPO: "https://github.com/eoasmxd/vscode-java-sorter",
+} as const;
+
+const USAGE_MILESTONES = {
+    STAR_PROMPT_COUNT: 50,
+} as const;
+
 export function activate(context: vscode.ExtensionContext): void {
     const disposable = vscode.commands.registerCommand(
         "vscode-java-sorter.sort-members",
@@ -50,9 +59,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
                 const applied = await vscode.workspace.applyEdit(edit);
                 if (applied) {
-                    vscode.window.showInformationMessage(
-                        vscode.l10n.t("Java Sorter: Class members sorted successfully.")
-                    );
+                    const reachedMilestone = await recordSortSuccess(context.globalState);
+                    if (!reachedMilestone) {
+                        vscode.window.showInformationMessage(
+                            vscode.l10n.t("Java Sorter: Class members sorted successfully.")
+                        );
+                    }
                 } else {
                     vscode.window.showErrorMessage(
                         vscode.l10n.t("Java Sorter: Failed to apply edits.")
@@ -71,9 +83,42 @@ export function activate(context: vscode.ExtensionContext): void {
     context.subscriptions.push(disposable);
 }
 
-/**
- * 注销清理
- */
 export function deactivate(): void {
-    // 暂无资源需要释放
+}
+
+/**
+ * 累计成功排序次数，并在达到里程碑时提示前往 GitHub 点星
+ * Increment the successful sort count and prompt for a GitHub star upon reaching the milestone.
+ */
+async function recordSortSuccess(globalState: vscode.Memento): Promise<boolean> {
+    try {
+        const nextCount = globalState.get<number>(STATE_KEYS.SORT_SUCCESS_COUNT, 0) + 1;
+        await globalState.update(STATE_KEYS.SORT_SUCCESS_COUNT, nextCount);
+        if (nextCount !== USAGE_MILESTONES.STAR_PROMPT_COUNT) {
+            return false;
+        }
+
+        void promptForStar(nextCount);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function promptForStar(count: number): Promise<void> {
+    try {
+        const starAction = vscode.l10n.t("Star on GitHub");
+        const selection = await vscode.window.showInformationMessage(
+            vscode.l10n.t(
+                "Java Sorter has sorted class members {0} times for you! If you find it useful, consider starring it on GitHub.",
+                count
+            ),
+            starAction
+        );
+        if (selection === starAction) {
+            await vscode.env.openExternal(vscode.Uri.parse(EXTENSION_LINKS.GITHUB_REPO));
+        }
+    } catch {
+        return;
+    }
 }

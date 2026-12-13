@@ -1,9 +1,6 @@
 import { BaseJavaCstVisitorWithDefaults, parse } from "java-parser";
 import { ClassInfo, MemberInfo, MemberType, Visibility, IJavaParser } from "../types";
 
-/**
- * 基于 java-parser 语法解析引擎的 Java 类成员元数据解析器
- */
 export class AntlrJavaParser implements IJavaParser {
     parse(source: string): ClassInfo[] {
         const cst = parse(source);
@@ -25,9 +22,6 @@ function toArray(value: unknown): unknown[] {
     return [value];
 }
 
-/**
- * AST 类体访问器，遍历编译单元并收集各类型声明的成员元数据
- */
 class ClassBodyVisitor extends BaseJavaCstVisitorWithDefaults {
     private source: string;
     private classes: ClassInfo[] = [];
@@ -347,9 +341,6 @@ class ClassBodyVisitor extends BaseJavaCstVisitorWithDefaults {
     }
 }
 
-/**
- * 提取节点的起始字节偏移量
- */
 function extractStartOffset(node: CstNode): number {
     if (node.location?.startOffset !== undefined) {
         return node.location.startOffset;
@@ -368,7 +359,8 @@ function extractStartOffset(node: CstNode): number {
 }
 
 /**
- * 提取节点的结束字节偏移量（非包容性）
+ * 提取节点的结束字符偏移量（不含末尾索引，即开区间）
+ * Extract the exclusive end character offset of a CST node.
  */
 function extractEndOffset(node: CstNode): number {
     if (node.location?.endOffset !== undefined) {
@@ -388,9 +380,6 @@ function extractEndOffset(node: CstNode): number {
     return lastOffset;
 }
 
-/**
- * 提取修饰符数组中的可见性类型
- */
 function extractVisibility(
     modifiers: unknown[],
     contextType: "class" | "interface" | "enum"
@@ -414,9 +403,6 @@ function extractVisibility(
     return contextType === "interface" ? Visibility.PUBLIC : Visibility.PACKAGE;
 }
 
-/**
- * 提取修饰符数组是否含有 static
- */
 function extractStatic(modifiers: unknown[]): boolean {
     if (!modifiers || !Array.isArray(modifiers)) {
         return false;
@@ -431,9 +417,6 @@ function extractStatic(modifiers: unknown[]): boolean {
     return false;
 }
 
-/**
- * 提取修饰符数组是否含有 abstract
- */
 function extractAbstract(modifiers: unknown[]): boolean {
     if (!modifiers || !Array.isArray(modifiers)) {
         return false;
@@ -448,9 +431,6 @@ function extractAbstract(modifiers: unknown[]): boolean {
     return false;
 }
 
-/**
- * 提取类/接口/枚举的声明名称
- */
 function extractTypeName(node: CstNode, isEnum: boolean): string {
     const children = node.children || node;
     if (isEnum) {
@@ -485,9 +465,6 @@ function extractTypeName(node: CstNode, isEnum: boolean): string {
     return "<anonymous>";
 }
 
-/**
- * 从标识符节点中解析出字符串形式的名称
- */
 function extractIdentifierName(node: CstNode): string {
     if (node.image) {
         return node.image;
@@ -509,9 +486,6 @@ function extractIdentifierName(node: CstNode): string {
     return "";
 }
 
-/**
- * 从方法声明节点中下潜提取方法名称
- */
 function extractMethodName(node: CstNode): string {
     const children = node.children || node;
 
@@ -544,9 +518,6 @@ function extractMethodName(node: CstNode): string {
     return "";
 }
 
-/**
- * 从构造方法节点中下潜提取类构造名称
- */
 function extractConstructorName(node: CstNode): string {
     const children = node.children || node;
 
@@ -571,9 +542,6 @@ function extractConstructorName(node: CstNode): string {
     return "";
 }
 
-/**
- * 从方法/构造函数节点中下潜计算形参数量
- */
 function extractParamCount(node: CstNode, source: string): number {
     const children = node.children || node;
     let declarator: CstNode | undefined;
@@ -609,7 +577,8 @@ function extractParamCount(node: CstNode, source: string): number {
 }
 
 /**
- * 统计圆括号与尖括号外层的逗号数量
+ * 统计泛型尖括号与圆括号外层的逗号数量，用于计算形参个数
+ * Count commas outside angle brackets and parentheses to determine parameter count.
  */
 function countOuterCommas(paramsText: string): number {
     let commas = 0;
@@ -633,9 +602,6 @@ function countOuterCommas(paramsText: string): number {
     return commas;
 }
 
-/**
- * 构建字段的 MemberInfo 元数据结构
- */
 function makeFieldInfo(
     node: CstNode,
     source: string,
@@ -687,9 +653,6 @@ function makeFieldInfo(
     };
 }
 
-/**
- * 构建方法的 MemberInfo 元数据结构
- */
 function makeMethodInfo(
     node: CstNode,
     source: string,
@@ -720,9 +683,6 @@ function makeMethodInfo(
     };
 }
 
-/**
- * 构建构造函数的 MemberInfo 元数据结构
- */
 function makeConstructorInfo(
     node: CstNode,
     source: string,
@@ -750,9 +710,6 @@ function makeConstructorInfo(
     };
 }
 
-/**
- * 构建嵌套类型声明的 MemberInfo 元数据结构
- */
 function makeNestedTypeInfo(
     node: CstNode,
     source: string,
@@ -784,9 +741,6 @@ function makeNestedTypeInfo(
     };
 }
 
-/**
- * 提取枚举体的成员常量声明
- */
 function extractEnumConstants(enumBodyNode: CstNode, source: string): MemberInfo[] {
     const children = enumBodyNode.children || enumBodyNode;
     const enumConstantList = children.enumConstantList;
@@ -835,9 +789,6 @@ function extractEnumConstants(enumBodyNode: CstNode, source: string): MemberInfo
     return constants;
 }
 
-/**
- * 向上回溯包含成员的前导关联注释与换行
- */
 function extendStartOffsetToIncludeComments(
     source: string,
     startOffset: number,
@@ -886,17 +837,11 @@ function extendStartOffsetToIncludeComments(
     return current;
 }
 
-/**
- * 判断文本段是否是 Record 声明
- */
 function isParsedAsMethodButActuallyRecord(source: string, declStart: number, declEnd: number): boolean {
     const text = source.slice(declStart, declEnd);
     return /\brecord\s+[A-Za-z_][A-Za-z0-9_]*\s*\(/.test(text);
 }
 
-/**
- * 从嵌套声明文本中提取类型种类与名称
- */
 function extractNestedTypeDetails(text: string): { kind: "class" | "interface" | "enum" | "record" | "annotation"; name: string } {
     const annotationMatch = /@interface\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(text);
     if (annotationMatch) {

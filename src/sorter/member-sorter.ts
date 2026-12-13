@@ -11,9 +11,6 @@ const ALL_MEMBER_KEYS = [
     "methods",
 ];
 
-/**
- * 依据配置对类成员进行排序
- */
 export function sortMembers(
     members: MemberInfo[],
     config: SortConfiguration = DEFAULT_SORT_CONFIG
@@ -26,7 +23,8 @@ export function sortMembers(
 }
 
 /**
- * 防御性配置清洗，去重并补齐缺失的成员类型
+ * 清洗排序配置：对 memberOrder 去重并补齐缺失的成员类别
+ * Sanitize sort configuration by deduplicating memberOrder and appending missing member categories.
  */
 function getSafeConfig(config: SortConfiguration): SortConfiguration {
     const rawOrder = config.memberOrder || [];
@@ -44,9 +42,6 @@ function getSafeConfig(config: SortConfiguration): SortConfiguration {
     };
 }
 
-/**
- * 判断特定类别在同组内是否启用微观排序
- */
 function isMicroSortEnabled(type: MemberType, config: SortConfiguration): boolean {
     if (config.sortAllMembers) {
         return true;
@@ -58,9 +53,6 @@ function isMicroSortEnabled(type: MemberType, config: SortConfiguration): boolea
     );
 }
 
-/**
- * 比较两个成员的先后次序
- */
 function compareMembers(a: MemberInfo, b: MemberInfo, config: SortConfiguration): number {
     const orderA = getSortGroup(a, config);
     const orderB = getSortGroup(b, config);
@@ -101,9 +93,6 @@ function compareMembers(a: MemberInfo, b: MemberInfo, config: SortConfiguration)
     return a.start - b.start;
 }
 
-/**
- * 将类成员类型映射为排序配置大组的 key
- */
 function getMemberOrderKey(m: MemberInfo): string {
     switch (m.type) {
         case MemberType.NESTED_TYPE:
@@ -123,18 +112,12 @@ function getMemberOrderKey(m: MemberInfo): string {
     }
 }
 
-/**
- * 获取类成员的排序物理组序号
- */
 function getSortGroup(m: MemberInfo, config: SortConfiguration): number {
     const key = getMemberOrderKey(m);
     const index = config.memberOrder.indexOf(key);
     return index !== -1 ? index : 99;
 }
 
-/**
- * 比较两个构造方法的排序次序
- */
 function compareConstructors(a: MemberInfo, b: MemberInfo): number {
     if (a.paramCount !== b.paramCount) {
         return a.paramCount - b.paramCount;
@@ -142,9 +125,6 @@ function compareConstructors(a: MemberInfo, b: MemberInfo): number {
     return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
 }
 
-/**
- * 将可见性枚举映射为对应的配置字符串
- */
 function getVisibilityName(v: Visibility): string {
     switch (v) {
         case Visibility.PUBLIC:
@@ -160,9 +140,6 @@ function getVisibilityName(v: Visibility): string {
     }
 }
 
-/**
- * 比较相同大组内的可见性先后次序
- */
 function compareVisibility(a: MemberInfo, b: MemberInfo, config: SortConfiguration): number {
     const order = config.visibilityOrder;
     if (!order || order.length === 0) {
@@ -176,9 +153,6 @@ function compareVisibility(a: MemberInfo, b: MemberInfo, config: SortConfigurati
     return weightA - weightB;
 }
 
-/**
- * 比较方法的排序次序
- */
 function compareMethods(a: MemberInfo, b: MemberInfo, config: SortConfiguration): number {
     const visCompare = compareVisibility(a, b, config);
     if (visCompare !== 0) {
@@ -187,9 +161,6 @@ function compareMethods(a: MemberInfo, b: MemberInfo, config: SortConfiguration)
     return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
 }
 
-/**
- * 比较字段的排序次序
- */
 function compareFields(a: MemberInfo, b: MemberInfo, config: SortConfiguration): number {
     const visCompare = compareVisibility(a, b, config);
     if (visCompare !== 0) {
@@ -198,9 +169,6 @@ function compareFields(a: MemberInfo, b: MemberInfo, config: SortConfiguration):
     return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
 }
 
-/**
- * 比较嵌套类型的排序次序
- */
 function compareNestedTypes(a: MemberInfo, b: MemberInfo): number {
     if (a.isStatic !== b.isStatic) {
         return a.isStatic ? -1 : 1;
