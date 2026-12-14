@@ -98,21 +98,18 @@ async function recordSortSuccess(globalState: vscode.Memento): Promise<boolean> 
             return false;
         }
 
-        void promptForStar(nextCount);
+        void promptForStar();
         return true;
     } catch {
         return false;
     }
 }
 
-async function promptForStar(count: number): Promise<void> {
+async function promptForStar(): Promise<void> {
     try {
         const starAction = vscode.l10n.t("Star on GitHub");
         const selection = await vscode.window.showInformationMessage(
-            vscode.l10n.t(
-                "Java Sorter has sorted class members {0} times for you! If you find it useful, consider starring it on GitHub.",
-                count
-            ),
+            vscode.l10n.t("Enjoying Java Sorter? Consider giving it a star on GitHub!"),
             starAction
         );
         if (selection === starAction) {
